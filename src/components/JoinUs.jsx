@@ -15,11 +15,15 @@ const joinCopy = {
     audienceDescription: '2026年のイベントは終了しました。当日の写真と配布パンフレットをアーカイブでご覧いただけます。',
     audienceAction: 'イベントの記録を見る',
     audienceStatus: '開催終了',
-    subscribed: <>登録完了しました<br />イベントの最新情報をお届けしますのでお楽しみに。</>,
+    subscribed: <>お申し込みを送信しました<br />イベントの最新情報をお届けしますのでお楽しみに。</>,
     newsletter: 'イベントの最新情報や募集のお知らせをメールでお届けします。',
     emailLabel: 'メールアドレス',
+    requiredLabel: '必須',
     emailPlaceholder: 'メールアドレスを入力',
-    subscribeAction: '登録する'
+    subscribeAction: '登録する',
+    subscribing: '送信中…',
+    subscribeError: '送信に失敗しました。接続状態をご確認のうえ、再度お試しください。',
+    newsletterPrivacy: 'メールアドレスはGoogleフォーム経由で送信されます。'
   },
   en: {
     sectionSubtitle: 'Explore ways to take part in TEDxWUSHS Youth and receive the latest event updates.',
@@ -30,19 +34,29 @@ const joinCopy = {
     audienceDescription: 'Our 2026 event has concluded. Explore photographs and the event pamphlet in the archive.',
     audienceAction: 'Explore event archives',
     audienceStatus: 'Event concluded',
-    subscribed: <>You are subscribed.<br />We look forward to sharing the latest event updates with you.</>,
+    subscribed: <>Your subscription request was sent.<br />We look forward to sharing the latest event updates with you.</>,
     newsletter: 'Receive event updates and future application announcements by email.',
     emailLabel: 'Email address',
+    requiredLabel: 'required',
     emailPlaceholder: 'Enter your email address',
-    subscribeAction: 'Subscribe'
+    subscribeAction: 'Subscribe',
+    subscribing: 'Submitting…',
+    subscribeError: 'Failed to send. Please check your connection and try again.',
+    newsletterPrivacy: 'Your email address is submitted via Google Forms.'
   }
 };
+
+// 15秒以内にhidden iframeの応答がなければ送信失敗とみなす
+const NEWSLETTER_SUBMIT_TIMEOUT_MS = 15000;
 
 // eslint-disable-next-line react/prop-types
 const JoinUs = ({ hideHeader = false }) => {
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasSubmitError, setHasSubmitError] = useState(false);
   const successMessageRef = useRef(null);
   const submissionTimerRef = useRef(null);
+  const pendingSubmissionRef = useRef(false);
   const shouldReduceMotion = useReducedMotion();
   const { language } = useLanguage();
   const copy = joinCopy[language];
@@ -59,12 +73,40 @@ const JoinUs = ({ hideHeader = false }) => {
     }
   }, []);
 
+  // フォームはネイティブ送信（hidden iframe宛POST）を維持し、完了判定はiframeのloadで行う
   const handleNewsletterSubmit = () => {
+    pendingSubmissionRef.current = true;
+    setIsSubmitting(true);
+    setHasSubmitError(false);
+
     if (submissionTimerRef.current) {
       clearTimeout(submissionTimerRef.current);
     }
 
-    submissionTimerRef.current = setTimeout(() => setIsSubmitted(true), 300);
+    submissionTimerRef.current = setTimeout(() => {
+      if (!pendingSubmissionRef.current) {
+        return;
+      }
+      pendingSubmissionRef.current = false;
+      setIsSubmitting(false);
+      setHasSubmitError(true);
+    }, NEWSLETTER_SUBMIT_TIMEOUT_MS);
+  };
+
+  const handleHiddenIframeLoad = () => {
+    // 初期表示時の空のloadイベントは無視する
+    if (!pendingSubmissionRef.current) {
+      return;
+    }
+    pendingSubmissionRef.current = false;
+
+    if (submissionTimerRef.current) {
+      clearTimeout(submissionTimerRef.current);
+      submissionTimerRef.current = null;
+    }
+
+    setIsSubmitting(false);
+    setIsSubmitted(true);
   };
 
   const opportunities = [
@@ -154,10 +196,13 @@ const JoinUs = ({ hideHeader = false }) => {
             <h3 lang="en">Stay Updated</h3>
 
             <iframe
-              title="hidden_iframe"
+              title=""
+              aria-hidden="true"
+              tabIndex={-1}
               name="hidden_iframe"
               id="hidden_iframe"
               style={{ display: 'none' }}
+              onLoad={handleHiddenIframeLoad}
             ></iframe>
 
             {isSubmitted ? (
@@ -182,20 +227,34 @@ const JoinUs = ({ hideHeader = false }) => {
                   onSubmit={handleNewsletterSubmit}
                 >
                   <div className="newsletter-field">
-                    <label htmlFor="newsletter-email">{copy.emailLabel}</label>
+                    <label htmlFor="newsletter-email">{copy.emailLabel} ({copy.requiredLabel})</label>
                     <input
                       id="newsletter-email"
                       type="email"
                       name="entry.269866944"
-                      aria-describedby="newsletter-description"
+                      aria-invalid={hasSubmitError || undefined}
+                      aria-describedby={hasSubmitError ? 'newsletter-error newsletter-description' : 'newsletter-description'}
                       placeholder={copy.emailPlaceholder}
                       autoComplete="email"
                       inputMode="email"
                       required
                     />
                   </div>
-                  <button type="submit" className="btn-primary">{copy.subscribeAction}</button>
+                  <button
+                    type="submit"
+                    className="btn-primary"
+                    disabled={isSubmitting}
+                    aria-busy={isSubmitting || undefined}
+                  >
+                    {isSubmitting ? copy.subscribing : copy.subscribeAction}
+                  </button>
                 </form>
+                {hasSubmitError && (
+                  <p id="newsletter-error" className="newsletter-error" role="alert">
+                    {copy.subscribeError}
+                  </p>
+                )}
+                <p className="newsletter-privacy">{copy.newsletterPrivacy}</p>
               </div>
             )}
           </div>
@@ -412,6 +471,12 @@ const JoinUs = ({ hideHeader = false }) => {
           transform: scale(1.05);
         }
 
+        .btn-primary:disabled {
+          opacity: 0.6;
+          cursor: wait;
+          transform: none;
+        }
+
         .success-message {
           background: rgba(255, 255, 255, 0.05);
           border: 1px solid var(--ted-red);
@@ -421,6 +486,20 @@ const JoinUs = ({ hideHeader = false }) => {
           color: white;
           font-weight: 500;
           line-height: 1.6;
+        }
+
+        .newsletter-error {
+          color: #ff8a9b;
+          font-weight: 700;
+          max-width: 500px;
+          margin: 1rem auto 0;
+        }
+
+        .newsletter-content .newsletter-privacy {
+          color: #888;
+          font-size: 0.85rem;
+          max-width: 500px;
+          margin: 1rem auto 0;
         }
 
         @media (max-width: 1024px) {
