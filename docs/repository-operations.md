@@ -181,7 +181,7 @@ git pull --ff-only origin main
 
 ## 8. 公開手順
 
-現在はGitHub Actionsによる自動公開が設定されていません。公開は、Pull Requestが`main`へマージされた後に、権限を持つ担当者が`main`から手動で行います。作業ブランチから公開しません。
+GitHub ActionsのCI（`.github/workflows/ci.yml`）は、Pull Requestと`main`へのpushで検証（Lint・`scripts/check-site.mjs`による整合チェック・ビルド）を自動実行しますが、自動公開は設定されていません。公開は、Pull Requestが`main`へマージされ、CIが成功した後に、権限を持つ担当者が`main`から手動で行います。作業ブランチから公開しません。
 
 ```powershell
 git switch main
@@ -249,6 +249,7 @@ git restore --worktree -- dist
 - [ ] JA/ENの両方を確認した。
 - [ ] PC幅とモバイル幅を確認した。
 - [ ] 変更ファイルのLintが成功した。
+- [ ] GitHub ActionsのCI（verify）が成功している。
 - [ ] `npm run build`が成功した。
 - [ ] リンク、フォーム、直接URLアクセスを確認した。
 - [ ] `dist/`、`.vite/`、`node_modules/`をソースのPRへ含めていない。
