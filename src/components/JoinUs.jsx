@@ -221,7 +221,7 @@ const JoinUs = ({ hideHeader = false }) => {
                 <p id="newsletter-description">{copy.newsletter}</p>
                 <form
                   className="newsletter-form"
-                  action="https://docs.google.com/forms/d/e/1FAIpQLScvnsbAaQFhyodG3GY4qXmTAj919BFivczNyE9bOt4Z_TxuWw/formResponse"
+                  action="https://docs.google.com/forms/d/e/1FAIpQLSfKoKsW8Vp7pTeKqUBwMdk0uWhmLXSxv8GaEcdk7dQ_UovhhQ/formResponse"
                   method="post"
                   target="hidden_iframe"
                   onSubmit={handleNewsletterSubmit}
@@ -231,7 +231,7 @@ const JoinUs = ({ hideHeader = false }) => {
                     <input
                       id="newsletter-email"
                       type="email"
-                      name="entry.269866944"
+                      name="entry.812128683"
                       aria-invalid={hasSubmitError || undefined}
                       aria-describedby={hasSubmitError ? 'newsletter-error newsletter-description' : 'newsletter-description'}
                       placeholder={copy.emailPlaceholder}
