@@ -263,3 +263,11 @@ git restore --worktree -- dist
 - 公開内容の問題: `gh-pages`を直接修正せず、正しい`main`を再度`npm run deploy`する。
 - 公開を戻す必要がある場合: `main`上で対象変更をrevertするPull Requestを作成し、マージ後に再デプロイする。
 - 判断できない変更が`git status`に出ている場合: `git restore`や削除を行う前に、誰の変更かを確認する。
+
+## 14. エージェント／スキル
+
+AIエージェント用のスキルとエージェント定義は、以下の場所で管理します。構成と追加手順の詳細は`.agents/README.md`を参照してください。
+
+- スキル: `.agents/skills/<スキル名>/SKILL.md`（ツール横断の共通形式。参照資料は同ディレクトリの`references/`、ライセンスは`LICENSE`）
+- エージェント定義: `.opencode/agents/<名前>.md`（OpenCode形式）。監査担当（`ui-a11y-auditor` / `security-auditor` / `code-quality-auditor` / `performance-auditor` / `bug-hunter`）は`edit: deny`の読み取り専用、`implementer`は実装担当です
+- 既存スキルは`.agents/skills/gitmoji/`（コミットメッセージ生成）のみです。スキルやエージェント定義にシークレット、トークン、内部資料の内容を書かないでください
