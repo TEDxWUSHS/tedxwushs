@@ -1,5 +1,3 @@
-export const organizerSourceUrl = 'https://www.ted.com/tedx/events/68350';
-
 const gradeLabels = {
   year2: { ja: '2年生', en: 'Year 2' },
   year3: { ja: '3年生', en: 'Year 3' },
